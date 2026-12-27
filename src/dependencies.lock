@@ -1,0 +1,55 @@
+dependencies:
+  espressif/led_strip:
+    component_hash: 027f68f2b57b0dca1d68dff6cc1139d9093825aa808c2bc3ca42bb2ce530fce9
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.2'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 3.1.1
+  espressif/usb_host_cdc_acm:
+    component_hash: adb13068187e723df8dbc2e42fcb15a765d4599a401e2e0385eff361d3fc5239
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    - name: espressif/usb
+      registry_url: https://components.espressif.com
+      require: public
+      rules:
+      - if: idf_version >=6.0
+      - if: target not in ["linux"]
+      version: ^1.0.0
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32s2
+    - esp32s3
+    - esp32p4
+    - esp32h4
+    - esp32s31
+    - linux
+    version: 2.5.0
+  idf:
+    source:
+      type: idf
+    version: 5.5.7
+  u8g2:
+    component_hash: e2c70ed531032f04ce4489276e4d78edaa62c5f9be5c6f3e01b73b58ceba7eab
+    dependencies: []
+    source:
+      git: https://github.com/olikraus/u8g2.git
+      path: .
+      type: git
+    version: 761f68c0858aa370b4361d81ab8c4c452e76582e
+direct_dependencies:
+- espressif/led_strip
+- espressif/usb_host_cdc_acm
+- idf
+- u8g2
+manifest_hash: 5ee84d85b3d5363014965938eda032e8202554032f70bd54fe7d14df835a54cb
+target: esp32s3
+version: 2.0.0

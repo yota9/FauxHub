@@ -1,0 +1,8 @@
+# ESP-IDF build output
+/src/build/
+/src/managed_components/
+/src/sdkconfig
+/src/sdkconfig.old
+
+# macOS
+.DS_Store

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FauxHub</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--fg:#1c2126;--mut:#5b646c;--line:#cfd5db;--acc:#1f6fd1;--on:#fff;--bad:#b3261e;--good:#12704f}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1e2327;--fg:#e8ebee;--mut:#a3adb6;--line:#3b444c;--acc:#7db4f5;--on:#10151a;--bad:#ff9d94;--good:#6fd6ab}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0}
+h2{font-size:18px;margin:0 0 12px}
+p{margin:0 0 12px}
+.mut{color:var(--mut);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:block;font-size:14px;margin:0 0 4px}
+input,select,button{font:inherit;width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 12px;margin:0 0 12px}
+button{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600;cursor:pointer;margin:0}
+button.sec{background:none;color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px}
+.msg{margin:12px 0 0}
+.msg:empty{display:none}
+.bad{color:var(--bad)}
+.good{color:var(--good)}
+progress{width:100%;height:12px;margin:12px 0 0;accent-color:var(--acc)}
+a{color:var(--acc)}
+#live{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center;min-height:160px}
+#temp{font-size:64px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;min-width:3ch}
+#temp small{font-size:26px;font-weight:600;vertical-align:top;margin-left:2px}
+#live dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}
+#live dt{color:var(--mut);font-size:14px;align-self:center}
+#live dd{margin:0;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+#watts{grid-column:1/-1;height:10px;border-radius:5px;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+#watts i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#live.stale>*{opacity:.4}
+@media(max-width:360px){#temp{font-size:46px}#temp small{font-size:20px}#live{column-gap:12px}}
+@media(prefers-reduced-motion:reduce){#watts i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>FauxHub</h1>
+  <div class="mut" id="info" role="status">Connecting to the station…</div>
+</header>
+
+<section id="live" aria-label="Iron readings">
+  <div id="temp">--</div>
+  <dl id="nums">
+    <dt>Set</dt><dd id="lset">--</dd>
+    <dt>Power</dt><dd id="lw">--</dd>
+    <dt>Supply</dt><dd id="lv">--</dd>
+    <dt>State</dt><dd id="lst">--</dd>
+  </dl>
+  <p id="note" hidden style="margin:0"></p>
+  <div id="watts" aria-hidden="true"><i></i></div>
+</section>
+
+<section>
+  <label for="code">Station code</label>
+  <input id="code" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 digits">
+  <div class="mut">Press the knob until the Wi-Fi screen appears. The code is also the password of the station's own network.</div>
+</section>
+
+<section id="trial" hidden>
+  <h2>Keep the new firmware?</h2>
+  <p>Version <span id="tver"></span> is running on trial. Check that the display, the knob and the iron work. <span id="left"></span></p>
+  <div class="row"><button id="keep">Keep</button><button id="back" class="sec">Go back</button></div>
+  <div class="msg" id="tmsg" role="status"></div>
+</section>
+
+<section id="wifi">
+  <h2>Home Wi-Fi</h2>
+  <p id="cur" class="mut"></p>
+  <label for="net">Network</label>
+  <select id="net"><option value="">Searching…</option></select>
+  <div id="other" hidden>
+    <label for="ssid">Network name</label>
+    <input id="ssid" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false">
+  </div>
+  <label for="pass">Password</label>
+  <input id="pass" type="password" maxlength="64" autocomplete="off">
+  <div class="row"><button id="join">Connect</button><button id="scan" class="sec">Search again</button></div>
+  <div class="msg" id="wmsg" role="status"></div>
+</section>
+
+<section id="fw">
+  <h2>Firmware</h2>
+  <p class="mut" id="ver"></p>
+  <label for="file">File <code>build/fauxhub-firmware.bin</code></label>
+  <input id="file" type="file" accept=".bin">
+  <button id="up">Update</button>
+  <progress id="bar" max="100" value="0" hidden aria-label="Upload progress"></progress>
+  <div class="msg" id="umsg" role="status"></div>
+  <p class="mut msg" id="apnote" hidden>If the file cannot be chosen here, open http://192.168.4.1 in a normal browser.</p>
+</section>
+
+<p class="mut"><a href="/iron">Raw data from the iron</a></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let st = {}, busy = false, uploading = false, first = true;
+
+function say(el, text, cls) { el.textContent = text; el.className = 'msg ' + (cls || ''); }
+
+async function api(path, opt = {}, ms = 15000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(path, { ...opt, signal: c.signal, headers: { 'X-Code': $('code').value.trim() } });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'The station returned an error.');
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('No answer from the station.');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
+function show() {
+  $('info').textContent = st.state === 'home' ? `On ${st.ssid}, address ${st.ip}`
+    : st.state === 'joining' ? `Connecting to ${st.ssid}…` : "On the station's own network";
+  $('ver').textContent = `Version ${st.version}, built ${st.date} ${st.time}`;
+  $('cur').textContent = st.ssid ? (st.state === 'home' ? `Connected to ${st.ssid}.` : `Saved network: ${st.ssid}.`) : 'Choose your home network. After that you can open this page from any device in it.';
+  $('apnote').hidden = !st.ap;
+  $('trial').hidden = st.trial < 0;
+  $('up').disabled = st.trial >= 0 || uploading;
+  $('tver').textContent = st.version;
+  $('left').textContent = `Without an answer the old one returns in ${Math.floor(st.trial / 60)}:${String(st.trial % 60).padStart(2, '0')}.`;
+  if (first) { if (st.state === 'home') $('wifi').before($('fw')); first = false; }
+}
+
+async function refresh() {
+  try {
+    const was = st;
+    st = await api('/api/status', {}, 4000);
+    show();
+    if (was.trial >= 0 && st.boot !== was.boot && st.slot !== was.slot)
+      say($('umsg'), `The update was not kept. Version ${st.version} is running again.`, 'bad');
+    return true;
+  }
+  catch (e) { $('info').textContent = e.message; return false; }
+}
+
+async function scan() {
+  $('scan').disabled = true;
+  const keep = $('net').value;
+  $('net').replaceChildren(new Option('Searching…', ''));
+  let list = [];
+  for (let i = 0; i < 3; i++) {
+    try { list = await api('/api/scan'); break; }
+    catch (e) { if (i === 2) say($('wmsg'), e.message, 'bad'); else await sleep(2000); }
+  }
+  $('net').replaceChildren(...list.map(n => new Option(n.ssid + (n.open ? ' (open)' : '') + (n.rssi < -75 ? ', weak signal' : ''), n.ssid)), new Option('Other network…', '\u0000'));
+  if (keep && [...$('net').options].some(o => o.value === keep)) $('net').value = keep;
+  $('other').hidden = $('net').value !== '\u0000';
+  $('scan').disabled = false;
+}
+
+function needCode(el) {
+  if (/^\d{8}$/.test($('code').value.trim())) return false;
+  say(el, 'Enter the 8-digit station code first.', 'bad');
+  $('code').focus();
+  return true;
+}
+
+$('net').onchange = () => { $('other').hidden = $('net').value !== '\u0000'; };
+$('scan').onclick = scan;
+
+$('join').onclick = async () => {
+  const m = $('wmsg'), ssid = $('net').value === '\u0000' ? $('ssid').value : $('net').value;
+  if (needCode(m)) return;
+  if (!ssid) return say(m, 'Choose a network.', 'bad');
+  busy = true; $('join').disabled = true;
+  try {
+    await api('/api/wifi', { method: 'POST', body: JSON.stringify({ ssid, pass: $('pass').value }) });
+    say(m, `Connecting to ${ssid}…`);
+    let lost = 0;
+    for (let i = 0; i < 50; i++) {
+      await sleep(1500);
+      if (!await refresh()) {
+        if (++lost > 8) throw new Error("Lost the connection to the station. The new address is on its Wi-Fi screen.");
+        continue;
+      }
+      lost = 0;
+      if (st.error) throw new Error(st.error);
+      if (st.state === 'home' && st.ssid === ssid) {
+        m.className = 'msg good';
+        const a = document.createElement('a');
+        a.href = a.textContent = `http://${st.ip}`;
+        m.replaceChildren('Connected. Join your home network and open ', a);
+        $('pass').value = '';
+        return;
+      }
+    }
+    throw new Error('Could not connect.');
+  } catch (e) { say(m, e.message, 'bad'); }
+  finally { busy = false; $('join').disabled = false; }
+};
+
+function upload(file) {
+  return new Promise((ok, fail) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/update');
+    x.setRequestHeader('X-Code', $('code').value.trim());
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = e => { $('bar').value = e.loaded * 100 / e.total; };
+    x.onload = () => {
+      let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      j.ok ? ok() : fail(new Error(j.error || 'The station returned an error.'));
+    };
+    x.onerror = () => fail(new Error('The connection was lost. The old firmware stays.'));
+    x.send(file);
+  });
+}
+
+$('up').onclick = async () => {
+  const m = $('umsg'), f = $('file').files[0];
+  if (needCode(m)) return;
+  if (!f) return say(m, 'Choose a firmware file.', 'bad');
+  if (st.max && f.size > st.max) return say(m, 'The file is too large.', 'bad');
+  busy = uploading = true; $('up').disabled = $('join').disabled = true;
+  try {
+    await api('/api/auth', { method: 'POST' });
+    const old = st.slot, boot = st.boot;
+    $('bar').value = 0; $('bar').hidden = false;
+    say(m, 'Uploading. Keep the station powered.');
+    await upload(f);
+    say(m, 'Restarting…');
+    for (let i = 0; i < 80; i++) {
+      await sleep(2000);
+      if (!await refresh() || st.boot === boot) continue;   // has not restarted yet
+      if (st.slot === old) throw new Error('The new firmware did not start, so the station went back to the old one.');
+      say(m, '');
+      $('trial').scrollIntoView({ block: 'center' });
+      return $('keep').focus();
+    }
+    throw new Error('No answer after the restart. Check the address on the Wi-Fi screen.');
+  } catch (e) { say(m, e.message, 'bad'); }
+  finally { busy = uploading = false; $('bar').hidden = true; $('up').disabled = st.trial >= 0; $('join').disabled = false; }
+};
+
+$('keep').onclick = async () => {
+  if (needCode($('tmsg'))) return;
+  try {
+    await api('/api/keep', { method: 'POST' });
+    say($('tmsg'), '');
+    await refresh();
+    say($('umsg'), `Version ${st.version} is confirmed.`, 'good');
+  } catch (e) { say($('tmsg'), e.message, 'bad'); }
+};
+
+$('back').onclick = async () => {
+  if (needCode($('tmsg'))) return;
+  try {
+    const boot = st.boot;
+    await api('/api/back', { method: 'POST' });
+    busy = true;
+    say($('tmsg'), 'Going back to the old firmware…');
+    for (let i = 0; i < 40; i++) {
+      await sleep(2000);
+      if (await refresh() && st.boot !== boot) { say($('tmsg'), ''); return say($('umsg'), `Version ${st.version} is running again.`, 'good'); }
+    }
+    throw new Error('No answer after the restart. Check the address on the Wi-Fi screen.');
+  } catch (e) { say($('tmsg'), e.message, 'bad'); }
+  finally { busy = false; }
+};
+
+function drawLive(l) {
+  const on = !l.title;
+  $('nums').hidden = $('watts').hidden = !on;
+  $('note').hidden = on;
+  $('live').classList.remove('stale');
+  if (!on) {
+    $('temp').textContent = '--';
+    $('note').textContent = l.title + (l.line ? '. ' + l.line : '');
+    return;
+  }
+  const u = document.createElement('small');
+  u.textContent = '°' + l.unit;
+  $('temp').replaceChildren(String(l.temp), u);
+  $('lset').textContent = l.set == null ? '--' : `${l.set} °${l.unit}` + (l.pending ? '…' : '');
+  $('lw').textContent = `${l.watts} W`;
+  $('lv').textContent = l.mv == null ? '--' : `${(l.mv / 1000).toFixed(1)} V`;
+  $('lst').textContent = l.reject ? 'Set rejected' : l.state || '--';
+  $('watts').firstElementChild.style.width = Math.max(0, Math.min(100, l.watts)) + '%';
+}
+
+// Separate from the rest: the server is busy during a firmware upload, so do not ask then
+(async () => {
+  for (let miss = 0; ; ) {
+    if (!document.hidden && !uploading) {
+      try { drawLive(await api('/api/live', {}, 4000)); miss = 0; }
+      catch (e) { if (++miss > 1) $('live').classList.add('stale'); }
+    } else $('live').classList.toggle('stale', uploading);
+    await sleep(miss ? 1500 : 500);
+  }
+})();
+
+(async () => { await refresh(); scan(); for (;;) { await sleep(st.trial >= 0 ? 1000 : 5000); if (!busy && !document.hidden) await refresh(); } })();
+</script>
+</body>
+</html>
