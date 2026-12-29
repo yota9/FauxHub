@@ -100,7 +100,7 @@ The menu cannot turn sleep off, because a forgotten iron would stay hot. The dis
 
 | Qty | Part | Notes |
 |---:|---|---|
-| 1 | Printed body, lid and hook | See [Case](#case) |
+| 1 | Printed body, lid, hook and hook plate | See [Case](#case) |
 | 2 | M3 heat-set insert | 4.2 mm outer diameter |
 | 2 | M3 x 8 countersunk screw | Lid |
 | 1 | M3 x 10 countersunk screw with washer and nut | Hook for the iron |
@@ -237,6 +237,7 @@ If the port does not appear, hold BOOT, tap RESET and release BOOT.
 | [`stl/body.stl`](stl/body.stl) | Body with the front panel, sockets and board mounts |
 | [`stl/lid.stl`](stl/lid.stl) | Lid |
 | [`stl/hook.stl`](stl/hook.stl) | Button on the right side that holds the iron by its wire clip |
+| [`stl/hook_plate.stl`](stl/hook_plate.stl) | Plate behind the hook. Its pegs sit in the air slots and keep the hook from turning |
 
 ![The hook on the right side](img/case_hook.png)
 
@@ -251,7 +252,7 @@ Assembly order:
 1. Screw the main board onto its four posts.
 2. Drop an M2 nut into each slot in the lower front corners, slide the front board down into the slots behind the panel, and fix it with two M2 x 6 screws from below.
 3. Snap in the two USB-C sockets and connect the wires.
-4. Fit the hook: M3 x 10 screw from outside, washer and nut inside.
+4. Fit the hook: put the pegs of the hook plate into the two air slots below the hole, put the square end of the hook into the plate, then add the M3 x 10 screw from outside and the washer and nut inside.
 5. Lower the lid about 1 mm back, slide it forward until the front hooks catch, then tighten the two M3 screws from below. The rear feet cover them.
 6. Push the knob on, leaving about 1 mm between it and the bottom of its recess, so that the button can be pressed.
 
